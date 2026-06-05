@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 """
 Google Search Automation Tool
-Tìm kiếm tự động trên Google với anti-detection
+Tìm kiếm tự động trên Google
 """
 
 import time
 import random
 import logging
 from datetime import datetime
+from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
-import undetected_chromedriver as uc
 
 # ==================== LOGGING ====================
 logging.basicConfig(
@@ -70,9 +70,7 @@ def random_user_agent():
     agents = [
         'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
         'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36',
-        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/118.0.0.0 Safari/537.36',
         'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
     ]
     return random.choice(agents)
 
@@ -85,24 +83,24 @@ class GoogleAutomation:
         self.keywords = read_keywords_from_excel(CONFIG['keywords_file'])
     
     def start_browser(self):
-        """Khởi động Chrome với anti-detection"""
-        logger.info("🌐 Khởi động Undetected Chrome...")
+        """Khởi động Chrome"""
+        logger.info("🌐 Khởi động Chrome...")
         
-        options = uc.ChromeOptions()
+        options = webdriver.ChromeOptions()
         
         # Anti-detection flags
         options.add_argument('--disable-blink-features=AutomationControlled')
+        options.add_experimental_option("excludeSwitches", ["enable-automation"])
+        options.add_experimental_option('useAutomationExtension', False)
         options.add_argument('--disable-dev-shm-usage')
         options.add_argument('--no-sandbox')
         options.add_argument('--disable-gpu')
         options.add_argument('--window-size=1920,1080')
         options.add_argument(f'user-agent={random_user_agent()}')
-        
-        # Language
         options.add_argument(f'--lang={CONFIG["language"]}')
         
         try:
-            self.driver = uc.Chrome(options=options, version_main=None)
+            self.driver = webdriver.Chrome(options=options)
             self.wait = WebDriverWait(self.driver, 15)
             
             logger.info("✅ Chrome khởi động thành công")
@@ -135,7 +133,7 @@ class GoogleAutomation:
             search_box.clear()
             time.sleep(random.uniform(0.2, 0.5))
             
-            # Gõ từng ký tự (giả mạo người dùng)
+            # Gõ từng ký tự
             for char in keyword:
                 search_box.send_keys(char)
                 time.sleep(random.uniform(0.05, 0.15))
@@ -220,7 +218,6 @@ class GoogleAutomation:
                         
                     except Exception as e:
                         logger.warning(f"⚠️ Lỗi xem link: {e}")
-                        # Quay lại tab chính
                         if len(self.driver.window_handles) > 1:
                             self.driver.close()
                             self.driver.switch_to.window(self.driver.window_handles[0])
@@ -233,7 +230,7 @@ class GoogleAutomation:
     def run(self):
         """Chạy automation"""
         logger.info("="*60)
-        logger.info("🚀 GOOGLE SEARCH AUTOMATION - ANTI-DETECTION")
+        logger.info("🚀 GOOGLE SEARCH AUTOMATION")
         logger.info("="*60)
         logger.info(f"⏰ Bắt đầu: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
         
@@ -246,16 +243,15 @@ class GoogleAutomation:
                 # Chọn keyword ngẫu nhiên
                 keyword = random.choice(self.keywords)
                 
-                # Delay lớn trước tìm kiếm (5-10 phút)
+                # Delay lớn trước tìm kiếm
                 if iteration > 0:
                     random_delay(CONFIG['min_delay'], CONFIG['max_delay'])
                 
                 # Tìm kiếm
                 if self.search_keyword(keyword):
-                    # Xem kết quả
                     self.view_results()
                 else:
-                    logger.warning("⚠️ Tìm kiếm thất bại, chuyển keyword khác")
+                    logger.warning("⚠️ Tìm kiếm thất bại")
             
             logger.info("\n✅ HOÀN THÀNH")
             logger.info(f"⏰ Kết thúc: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
